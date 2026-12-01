@@ -29,7 +29,7 @@ class CommandPalette(QDialog):
     """commands: list of (title, shortcut_text, callable)."""
     ran = pyqtSignal(str)
 
-    def __init__(self, commands, parent=None):
+    def __init__(self, commands, parent=None, placeholder="Type a command..."):
         super().__init__(parent, Qt.WindowType.Popup)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.commands = commands
@@ -38,7 +38,7 @@ class CommandPalette(QDialog):
         self.list = QListWidget()
         self.list.setItemDelegate(MatchDelegate(self.list))
         self.edit = QuickEdit(self.list)
-        self.edit.setPlaceholderText("Type a command...")
+        self.edit.setPlaceholderText(placeholder)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
@@ -86,7 +86,7 @@ class CommandPalette(QDialog):
         if self.list.count():
             self.list.setCurrentRow(0)
         else:
-            empty = QListWidgetItem("No matching commands")
+            empty = QListWidgetItem("No matches")
             empty.setFlags(Qt.ItemFlag.NoItemFlags)
             self.list.addItem(empty)
 

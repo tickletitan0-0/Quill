@@ -6,7 +6,7 @@ when it leaves. The highlight is painted on top of (tabs, menu bar) or behind
 (tree rows) the normal drawing, so the look of everything else is unchanged.
 """
 from PyQt6.QtCore import Qt, QObject, QEvent, QVariantAnimation, QEasingCurve, QTimer, QSize, QPointF
-from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtGui import QColor, QPainter, QPen, QPalette
 from PyQt6.QtWidgets import (QTabBar, QTabWidget, QMenuBar, QStyledItemDelegate, QAbstractButton,
                              QStyle)
 
@@ -31,6 +31,7 @@ QTabBar::tab {{
     border-right: 1px solid {theme["chrome_bg"]};
 }}
 QTabBar::tab:selected {{ background: {theme["bg"]}; color: {theme["fg"]}; }}
+QSplitter#paneSplitter::handle {{ background: {theme["chrome_alt"]}; }}
 """
 
 
@@ -240,6 +241,7 @@ class FadeItemDelegate(QStyledItemDelegate):
         super().__init__(parent or view)
         self.view = view
         self.model = model
+        self.color_for = None      # optional callable(path) -> QColor | None (git status colors)
         self._viewport = view.viewport()
         self.fader = Fader(self._viewport.update, self)
         view.setMouseTracking(True)
@@ -261,6 +263,13 @@ class FadeItemDelegate(QStyledItemDelegate):
             except RuntimeError:   # view deleted while the window is closing
                 pass
         return False
+
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        if self.color_for is not None and index.isValid():
+            color = self.color_for(self.model.filePath(index))
+            if color is not None:
+                option.palette.setColor(QPalette.ColorRole.Text, color)
 
     def paint(self, painter, option, index):
         strength = self.fader.value(self._key(index))

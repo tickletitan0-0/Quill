@@ -79,7 +79,9 @@ def decode_bytes(data):
     return data.decode("latin-1"), "latin-1"
 
 
-def read_file(path):
+def read_file(path, encoding=None):
+    """Read and decode a file. `encoding` forces a codec ("Reopen with Encoding")
+    instead of detecting one; a file that does not fit it raises FileIOError."""
     path = Path(path)
     try:
         st = path.stat()
@@ -93,9 +95,16 @@ def read_file(path):
     except OSError as e:
         raise FileIOError(str(e)) from e
     has_utf16_bom = data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
-    if not has_utf16_bom and b"\x00" in data[:BINARY_SNIFF]:
+    if not has_utf16_bom and encoding != "utf-16" and b"\x00" in data[:BINARY_SNIFF]:
         raise FileIOError(f"{path.name} looks like a binary file, so it was not opened.")
-    text, encoding = decode_bytes(data)
+    if encoding is None:
+        text, encoding = decode_bytes(data)
+    else:
+        try:
+            text = data.decode(encoding)
+        except UnicodeDecodeError as e:
+            label = ENCODING_LABELS.get(encoding, encoding)
+            raise FileIOError(f"{path.name} cannot be decoded as {label} ({e.reason}).") from e
     eol, mixed = detect_eol(text)
     return FileInfo(text, encoding, eol, mixed, stamp)
 
