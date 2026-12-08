@@ -9,8 +9,8 @@ from PyQt6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
-import fileio
-from quickopen import scan_files
+from quill_core.infrastructure import fileio
+from ui.qt.quickopen import scan_files
 
 MAX_MATCHES = 5000
 MAX_FILE_BYTES = 2_000_000

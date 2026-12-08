@@ -6,6 +6,8 @@ import sys
 import uuid
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "core" / "src"))
+
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QFileDialog, QMessageBox, QTabWidget,
     QWidget, QVBoxLayout, QDockWidget, QTreeView, QLabel, QInputDialog, QMenu, QSplitter,
@@ -22,22 +24,12 @@ from PyQt6.Qsci import (
     QsciLexerBash,
 )
 
-from findbar import FindBar
-from minimap import Minimap
-import crash
-import fileio
-import gitutil
-import markup
-import singleton
-import snippets
-from settings import Settings
-import calc
-import fileicons
-import history
-import keybindings
-import themes
-import highlight
-import hoverfx
+from quill_core.domain import calc, markup
+from quill_core.infrastructure import fileio, snippets, themes
+from quill_core.infrastructure.settings import Settings
+from ui.qt import crash, fileicons, gitutil, highlight, history, hoverfx, keybindings, singleton
+from ui.qt.findbar import FindBar
+from ui.qt.minimap import Minimap
 
 # File extension -> lexer class
 LEXERS = {
@@ -1940,7 +1932,7 @@ class MainWindow(QMainWindow):
             if self.project_dir is None:
                 return
         open_paths = [e.path for e in self.editors() if e.path]
-        from quickopen import QuickOpen        # loaded on first use: keeps startup quick
+        from ui.qt.quickopen import QuickOpen        # loaded on first use: keeps startup quick
         dialog = QuickOpen(self.project_dir, open_paths, self)
         dialog.chosen.connect(self.open_path)
         dialog.show_centered()
@@ -1950,7 +1942,7 @@ class MainWindow(QMainWindow):
         editor = self.current_editor()
         if editor is None:
             return
-        import symbols
+        from quill_core.domain import symbols
         found = symbols.find_symbols(editor.text(), symbols.suffix_of(editor.path))
         if not found:
             self.statusBar().showMessage("No symbols found in this file", 3000)
@@ -1963,7 +1955,7 @@ class MainWindow(QMainWindow):
 
         commands = [("    " * s.depth + f"{s.kind} {s.name}", f"line {s.line + 1}",
                      lambda ln=s.line: jump(ln)) for s in found]
-        from palette import CommandPalette
+        from ui.qt.palette import CommandPalette
         dialog = CommandPalette(commands, self, placeholder="Go to symbol...")
         dialog.show_centered()
 
@@ -1979,7 +1971,7 @@ class MainWindow(QMainWindow):
             label = editor.display_name + ("*" if editor.isModified() else "")
             where = str(editor.path.parent) if editor.path else "untitled"
             items.append((f"{label}      {where}", str(editor.path) if editor.path else "", editor))
-        from tabswitcher import TabSwitcher
+        from ui.qt.tabswitcher import TabSwitcher
         dialog = TabSwitcher(items, forward, self.theme, self)
         dialog.chosen.connect(self.activate_editor)
         dialog.show_centered()
@@ -2517,7 +2509,7 @@ class MainWindow(QMainWindow):
     # ---------- Build ----------
     def run_build(self, system=None, variant=None):
         """F7: build the current file with the build system chosen for its extension."""
-        import build
+        from ui.qt import build
         editor = self.current_editor()
         if editor is None:
             return
@@ -2552,7 +2544,7 @@ class MainWindow(QMainWindow):
 
     def build_with(self):
         """Ctrl+Shift+B: pick any build system / variant."""
-        import build
+        from ui.qt import build
         editor = self.current_editor()
         path = editor.path if editor else None
         systems = build.load_systems()
@@ -2566,7 +2558,7 @@ class MainWindow(QMainWindow):
                     choices.append((f"{system['name']} - {variant.get('name', variant['cmd'])}",
                                     system, variant))
         self._build_choices = choices
-        from palette import CommandPalette
+        from ui.qt.palette import CommandPalette
         dialog = CommandPalette([(title, "", lambda s=system, v=variant: self.run_build(s, v))
                                  for title, system, variant in choices], self)
         dialog.show_centered()
@@ -2578,7 +2570,7 @@ class MainWindow(QMainWindow):
         self.build_panel.next_error(forward)
 
     def open_build_systems_file(self):
-        import build
+        from ui.qt import build
         self.open_path(build.ensure_user_file())
 
     def open_snippets(self):
@@ -2639,7 +2631,7 @@ class MainWindow(QMainWindow):
         return problems
 
     def choose_font(self):
-        from fontdialog import FontDialog
+        from ui.qt.fontdialog import FontDialog
         dialog = FontDialog(self.settings.get("font_family"), self.settings.get("font_size"), self)
         if dialog.exec():
             family, size = dialog.values()
@@ -2771,7 +2763,7 @@ class MainWindow(QMainWindow):
         return commands
 
     def windows_integration(self, add):
-        import winintegration
+        from quill_core.infrastructure import winintegration
         try:
             (winintegration.register if add else winintegration.unregister)()
         except OSError as exc:
@@ -2832,7 +2824,7 @@ class MainWindow(QMainWindow):
         self.apply_keybindings()
 
     def show_palette(self):
-        from palette import CommandPalette
+        from ui.qt.palette import CommandPalette
         dialog = CommandPalette(self.palette_commands(), self)
         dialog.show_centered()
 
@@ -2909,7 +2901,7 @@ class MainWindow(QMainWindow):
     def ensure_find_in_files(self):
         if self.fif is not None:
             return
-        from findinfiles import FindInFiles
+        from ui.qt.findinfiles import FindInFiles
         self.fif = FindInFiles(lambda: self.project_dir, self.has_unsaved_edits)
         self.fif.openRequested.connect(self.open_at)
         self.fif.filesChanged.connect(self.reload_replaced)
@@ -2925,7 +2917,7 @@ class MainWindow(QMainWindow):
     def ensure_build_panel(self):
         if self.build_panel is not None:
             return
-        import build
+        from ui.qt import build
         self.build_panel = build.BuildPanel()
         self.build_panel.openRequested.connect(
             lambda path, line, col: self.open_at(path, line, col - 1, 0))
@@ -3554,7 +3546,7 @@ def resource_path(name):
 
 def main():
     if sys.platform == "win32" and ("--register-shell" in sys.argv or "--unregister-shell" in sys.argv):
-        import winintegration            # per-user Explorer menu, no admin; used by the installer too
+        from quill_core.infrastructure import winintegration            # per-user Explorer menu, no admin; used by the installer too
         (winintegration.register if "--register-shell" in sys.argv else winintegration.unregister)()
         return 0
     if sys.platform == "win32":

@@ -24,7 +24,7 @@ from pathlib import Path
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QKeySequence
 
-from settings import config_dir
+from quill_core.infrastructure.settings import config_dir
 
 FILE_NAME = "keybindings.json"
 DEFAULT_FILE_NAME = "keybindings.default.json"
