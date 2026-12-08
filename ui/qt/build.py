@@ -26,7 +26,7 @@ from PyQt6.QtWidgets import (
     QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
-from settings import config_dir
+from quill_core.infrastructure.settings import config_dir
 
 IS_WIN = sys.platform.startswith("win")
 CREATE_NO_WINDOW = 0x08000000   # keeps a --noconsole exe from flashing console windows

@@ -4,7 +4,7 @@ import html
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDialog, QListWidget, QListWidgetItem, QVBoxLayout
 
-from quickopen import MatchDelegate, QuickEdit, HTML_ROLE, fuzzy_match
+from ui.qt.quickopen import MatchDelegate, QuickEdit, HTML_ROLE, fuzzy_match
 
 INDEX_ROLE = Qt.ItemDataRole.UserRole
 MAX_RESULTS = 60
