@@ -8,7 +8,7 @@ User snippets live in <config dir>/snippets.json:
 import json
 import re
 
-from settings import config_dir
+from quill_core.infrastructure.settings import config_dir
 
 BUILTIN = {
     "python": {

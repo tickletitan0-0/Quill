@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+
+ui/__pycache__
+ui/qt/__pycache__
+core/src/quill_core/__pycache__
+core/src/quill_core/domain/__pycache__
+core/src/quill_core/infrastructure/__pycache__

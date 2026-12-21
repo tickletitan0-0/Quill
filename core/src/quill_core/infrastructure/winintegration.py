@@ -11,6 +11,7 @@ app > Always" once, Quill will be in the list.
 """
 import os
 import sys
+from pathlib import Path
 
 PROGID = "Quill.File"
 MENU_TEXT = "Open with Quill"
@@ -30,7 +31,7 @@ def launch_command():
     pythonw = os.path.join(os.path.dirname(exe), "pythonw.exe")   # no console window
     if os.path.exists(pythonw):
         exe = pythonw
-    script = os.path.abspath(os.path.join(os.path.dirname(__file__), "main.py"))
+    script = str(Path(__file__).resolve().parents[4] / "main.py")
     icon = os.path.join(os.path.dirname(script), "quill.ico")
     return f'"{exe}" "{script}"', icon
 
